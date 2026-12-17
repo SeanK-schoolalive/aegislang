@@ -1,15 +1,15 @@
-name: Build Windows and macOS
+name: Build macOS
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "aegislang/**"
-      - ".github/workflows/build-windows-macos.yml"
+      - ".github/workflows/build-macos.yml"
   pull_request:
     paths:
       - "aegislang/**"
-      - ".github/workflows/build-windows-macos.yml"
+      - ".github/workflows/build-macos.yml"
 
 permissions:
   contents: read
@@ -22,8 +22,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            target: windows
           - os: macos-latest
             target: macos
 
@@ -45,4 +43,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: aegislang-${{ matrix.target }}
-          path: aegislang/build/${{matrix.target}}/app
+          path: aegislang/build/${{matrix.target}}/app/AegisLang.app
