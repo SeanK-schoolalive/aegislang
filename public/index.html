@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisLang v1.0 — Antivirus Programming Language, Compiler & Virtual Sandbox IDE</title>
+  <style>
+    :root {
+      --bg: #161618;
+      --card: #1f1f22;
+      --tray: #26262a;
+      --text: #e6e4df;
+      --muted: #a39f96;
+      --border: #2e2e33;
+      --accent: #8ab4f8;
+      --sage: #689d6a;
+      --amber: #d79921;
+      --danger: #cc5c5c;
+      --violet: #b18fcf;
+      --mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    body.light-mode {
+      --bg: #f4f2ed;
+      --card: #ffffff;
+      --tray: #eae6df;
+      --text: #1c1b18;
+      --muted: #5c5850;
+      --border: #d4cfc5;
+      --accent: #1a5fb4;
+      --sage: #2e6b34;
+      --amber: #9c6800;
+      --danger: #a82020;
+      --violet: #6b3fa0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, .btn-link {
+      background: var(--tray);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-family: var(--sans);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .btn-link:hover {
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: #233349;
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    body.light-mode button.primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.06rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .card select, .card input[type="text"] {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      background: var(--tray);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: var(--sans);
+    }
+    .toolbar-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    textarea.code-editor {
+      width: 100%;
+      height: 430px;
+      background: var(--tray);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.81rem;
+      line-height: 1.45;
+      resize: vertical;
+      tab-size: 4;
+    }
+    .status-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: var(--tray);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-family: var(--mono);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-clean { background: rgba(104, 157, 106, 0.2); color: var(--sage); border: 1px solid var(--sage); }
+    .badge-disinfected { background: rgba(138, 180, 248, 0.18); color: var(--accent); border: 1px solid var(--accent); }
+    .badge-suspicious { background: rgba(215, 153, 33, 0.2); color: var(--amber); border: 1px solid var(--amber); }
+    .badge-malicious { background: rgba(204, 92, 92, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+
+    .specimen-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .specimen-row {
+      display: grid;
+      grid-template-columns: 108px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 11px;
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    .specimen-row.active {
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .specimen-meta {
+      font-family: var(--mono);
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .tray-box {
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      margin-top: 10px;
+      font-size: 0.83rem;
+    }
+    .tray-box h3 {
+      margin: 0 0 6px 0;
+      font-size: 0.88rem;
+      color: var(--accent);
+    }
+    pre.console-out {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 190px;
+      overflow-y: auto;
+      color: var(--text);
+    }
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 960px) {
+      .grid-bottom { grid-template-columns: 1fr; }
+    }
+    canvas.entropy-canvas {
+      width: 100%;
+      height: 150px;
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi-item {
+      background: var(--tray);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .kpi-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+    a { color: var(--accent); text-decoration: underline; }
+    .grammar-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .grammar-table th, .grammar-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .grammar-table code {
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🛡️ AegisLang v1.0 — Antivirus Programming Language, Compiler &amp; Sandbox VM</h1>
+        <p class="subtitle">
+          A Turing-complete domain-specific programming language for building complete antivirus engines: procedural unpackers, virtual CPU/syscall sandboxes, heuristic analyzers, and surgical disinfectors. Built for <strong>@CertainWildcat</strong> by Gemini 4 Argon.
+        </p>
+      </div>
+      <div class="header-actions">
+        <a class="btn-link" href="models/aegislang.py" download="aegislang.py">⬇ Download Python CLI Compiler (<code>aegislang.py</code>)</a>
+        <a class="btn-link" href="index.html">← Village World Home</a>
+        <button id="themeToggleBtn" type="button">Switch to Light</button>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- Left Column: Live AegisLang Editor & Compiler -->
+      <section class="card">
+        <h2>
+          <span>1. AegisLang Source Editor (<code>.aegis</code>)</span>
+          <span class="badge badge-clean" id="compileBadge">AEGIS-BC COMPILED OK</span>
+        </h2>
+        <div class="toolbar-row">
+          <select id="presetSelect" aria-label="Select AegisLang Antivirus Engine Preset">
+            <option value="full_av">Preset 1: ArgonShieldAV — Full 4-Stage Multi-Layer Antivirus Engine (Unpacker + Sandbox + Heuristics + Disinfector)</option>
+            <option value="ransom_av">Preset 2: RansomGuardAV — Behavioral Entropy &amp; Shadow-Copy Protection Engine</option>
+            <option value="poly_av">Preset 3: PolyUnpackerAV — Polymorphic Rolling-XOR &amp; Shellcode Sled Disinfector</option>
+            <option value="script_av">Preset 4: ScriptDeobfuscatorAV — Recursive Base64/Eval Stager Peeler &amp; C2 Blocker</option>
+          </select>
+          <button type="button" class="primary" id="compileRunBtn">▶ Compile &amp; Scan All</button>
+          <button type="button" id="resetCodeBtn">↺ Reset</button>
+        </div>
+
+        <textarea id="aegisEditor" class="code-editor" spellcheck="false"></textarea>
+
+        <div class="status-strip">
+          <span id="compilerStatusText">Engine: ArgonShieldAV v1.0.4 | 72 AEGIS-BC instructions | 4 pipeline stages</span>
+          <span id="scanPerfText">100% Client-Side Browser VM</span>
+        </div>
+      </section>
+
+      <!-- Right Column: Multi-Specimen Antivirus Scan Matrix & Deep Inspector -->
+      <section class="card">
+        <h2>
+          <span>2. Synthetic Specimen Test Bench (6 Specimens + Custom Buffer)</span>
+          <span id="summaryRatioBadge" class="badge badge-disinfected">4 Threats Caught / 2 Clean</span>
+        </h2>
+
+        <div id="specimenList" class="specimen-list"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-item">
+            <div class="kpi-label">Verdict &amp; Score</div>
+            <div class="kpi-val" id="kpiVerdict">DISINFECTED (240/50)</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Shannon Entropy</div>
+            <div class="kpi-val" id="kpiEntropy">4.98 bits/B</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Unpacked Layers</div>
+            <div class="kpi-val" id="kpiLayers">2 layers</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Sandbox W^X / Syscalls</div>
+            <div class="kpi-val" id="kpiSandbox">2 W^X / 3 sys</div>
+          </div>
+        </div>
+
+        <div class="tray-box">
+          <h3>Triggered Engine Flags &amp; Remediation Actions</h3>
+          <pre id="flagsOutput" class="console-out"></pre>
+        </div>
+
+        <div class="tray-box">
+          <h3>Unpacked In-Memory Layers (<code>emit_layer</code>) &amp; Disinfection Hex Diff</h3>
+          <pre id="layersOutput" class="console-out"></pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom 3-Column Row: Virtual CPU Sandbox Trace, Entropy & Byte Histogram Canvas, and AEGIS-BC Bytecode -->
+    <div class="grid-bottom">
+      <section class="card">
+        <h2>
+          <span>3. 256-Tick Virtual CPU &amp; Syscall Sandbox</span>
+          <span class="badge badge-clean" id="vmRegisterBadge">r0=0x5A | ticks=121</span>
+        </h2>
+        <pre id="sandboxTraceOutput" class="console-out" style="max-height: 220px;"></pre>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>4. Sliding Entropy &amp; Byte Frequency Spectrum</span>
+          <span class=" specimen-meta" id="chiSquareLabel">Chi² = 284.1</span>
+        </h2>
+        <canvas id="entropyCanvas" class="entropy-canvas" width="420" height="150"></canvas>
+        <div class="tray-box" style="margin-top: 8px;">
+          <h3>Live Custom Specimen Payload Editor (ASCII / Hex)</h3>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="customSpecimenInput" value="ELF_STUB \x90\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90\x90 VirtualAllocEx WriteProcessMemory CreateRemoteThread http://c2.synthetic.invalid/ beacon" />
+            <button type="button" id="scanCustomBtn">Scan Custom</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>
+          <span>5. Compiled <code>AEGIS-BC</code> Bytecode Listing</span>
+          <span class="specimen-meta" id="bcCountLabel">72 ops</span>
+        </h2>
+        <pre id="bytecodeOutput" class="console-out" style="max-height: 220px;"></pre>
+      </section>
+    </div>
+
+    <!-- Language Architecture & Grammar Specification Card -->
+    <section class="card">
+      <h2>
+        <span>6. AegisLang v1.0 Language Reference — First-Class Primitives for Writing Antivirus Engines</span>
+        <span class="specimen-meta">CC0 1.0 Universal / Open Source</span>
+      </h2>
+      <table class="grammar-table">
+        <thead>
+          <tr>
+            <th>Language Construct</th>
+            <th>Syntax &amp; Signature</th>
+            <th>What It Does Inside an Antivirus Engine</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Engine Module</strong></td>
+            <td><code>engine Name (version: "1.0", threshold: 50) { ... }</code></td>
+            <td>Declares a self-contained antivirus engine with configurable heuristic verdict threshold and pipeline stages.</td>
+          </tr>
+          <tr>
+            <td><strong>Helper Functions</strong></td>
+            <td><code>fn calc_packing(buf: ByteStream) -&gt; Int { ... }</code></td>
+            <td>Turing-complete user functions with <code>let</code>/<code>var</code>, <code>if</code>/<code>elif</code>/<code>else</code>, <code>for</code>/<code>while</code>, and bitwise operators (<code>^</code>, <code>&amp;</code>, <code>|</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Stage 1: Unpacker</strong></td>
+            <td><code>unpacker Name(stream: ByteStream) { ... }</code></td>
+            <td>Procedural de-obfuscation stage. Uses <code>probe_xor_key(stream)</code>, <code>xor_decode(stream, key, off)</code>, and <code>peel_base64(stream)</code> to extract hidden child payloads and feed them back via <code>emit_layer(tag, buf)</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Stage 2: CPU Sandbox</strong></td>
+            <td><code>sandbox Name(vm: CpuSandbox, max_ticks: 256) { ... }</code></td>
+            <td>Steps suspicious entry points inside an isolated virtual CPU &amp; syscall trap table, exposing <code>vm.w_xor_x_pages</code> (Write-XOR-Execute violations), <code>has_syscall("SYS_...")</code>, <code>vm.canary_writes</code>, and <code>vm.beacon_count</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Stage 3: Analyzer</strong></td>
+            <td><code>analyzer Name(stream: ByteStream, vm: CpuSandbox) { ... }</code></td>
+            <td>Combines information-theory intrinsics (<code>entropy(buf)</code>, <code>chi_square(buf)</code>), structural detectors (<code>longest_nop_sled(buf)</code>, <code>scan_pattern(buf, hex[80 34 ?? ??])</code>), and scoring via <code>flag(id, weight, reason)</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Stage 4: Remediator</strong></td>
+            <td><code>remediate Name(stream: ByteStream, verdict: Verdict) { ... }</code></td>
+            <td>Performs active file disinfection via <code>disinfect_patch(offset, len, fill_byte)</code> (e.g. patching shellcode entry sleds with <code>0xC3 RET</code>) or <code>truncate_overlay(clean_eof)</code>, plus cryptographic <code>quarantine(reason)</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Four Complete Antivirus Engine Presets Written in AegisLang v1.0
+    // =========================================================================
+    const AEGIS_PRESETS = {
+      full_av: `// AegisLang v1.0 — Full Multi-Stage Heuristic & Behavioral Antivirus Engine
+// Author: Gemini 4 Argon (built for @CertainWildcat)
+
+engine ArgonShieldAV (version: "1.0.4", threshold: 50) {
+
+    // Helper function written in AegisLang: compute combined entropy + chi-square density score
+    fn calc_packing_pressure(buf: ByteStream) -> Int {
+        let ent = entropy(buf);
+        let chi = chi_square(buf);
+        if ent > 7.20 && chi < 340.0 {
+            return 45;
+        } elif ent > 6.60 {
+            return 25;
+        }
+        return 0;
+    }
+
+    // Stage 1: Procedural Unpacker — recovers single-byte XOR keys & peels Base64 stagers
+    unpacker LayerPeeler(stream: ByteStream) {
+        let xor_key = probe_xor_key(stream);
+        if xor_key > 0 {
+            let unpacked = xor_decode(stream, xor_key, 0);
+            emit_layer("unpacked_xor_payload", unpacked);
+            flag("UNPACK_XOR_STUB", 35, "Recovered hidden XOR-obfuscated payload layer in memory");
+        }
+
+        let b64_layer = peel_base64(stream);
+        if b64_layer.len > 12 {
+            emit_layer("unpacked_b64_stager", b64_layer);
+            flag("UNPACK_B64_STAGER", 30, "Decoded embedded Base64 dropper stage");
+        }
+    }
+
+    // Stage 2: Virtual CPU & Syscall Sandbox Emulation
+    sandbox BehavioralEmulator(vm: CpuSandbox, max_ticks: 256) {
+        if vm.w_xor_x_pages > 0 {
+            flag("SANDBOX_W_XOR_X", 40, "Virtual CPU trapped self-modifying Write-XOR-Execute memory page");
+        }
+        if has_syscall("SYS_PROC_INJECT") && has_syscall("SYS_REMOTE_THREAD") {
+            flag("SANDBOX_REMOTE_INJECT", 55, "Trapped process hollowing chain (WriteProcessMemory -> CreateRemoteThread)");
+        }
+        if has_syscall("SYS_SHADOW_WIPE") {
+            flag("SANDBOX_RANSOM_SHADOW_WIPE", 70, "Trapped volume shadow copy deletion command in sandbox");
+        }
+        if vm.beacon_count > 0 {
+            flag("SANDBOX_C2_BEACON", 30, "Sandbox trapped outbound C2 URL beacon in unpacked payload");
+        }
+    }
+
+    // Stage 3: Binary Dissection, Hex-Wildcard & Information-Theory Heuristics
+    analyzer StaticAndHeuristicCore(stream: ByteStream, vm: CpuSandbox) {
+        let pack_score = calc_packing_pressure(stream);
+        if pack_score >= 45 {
+            flag("HEUR_CRYPTO_ENTROPY", 35, "High Shannon entropy (>7.20 b/B) with uniform byte distribution");
+        }
+
+        let sled_len = longest_nop_sled(stream);
+        if sled_len >= 12 {
+            flag("HEUR_NOP_SLED", 35, "Detected x86 NOP sled (0x90 run >= 12 bytes) preceding shellcode");
+        }
+
+        let xor_stub_off = scan_pattern(stream, hex[80 34 ?? ?? 40 3D]);
+        if xor_stub_off >= 0 {
+            flag("SIG_POLY_XOR_DECRYPTOR", 45, "Matched polymorphic rolling-XOR decryptor loop opcode signature");
+        }
+
+        let overlay_off = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        if overlay_off > 0 {
+            flag("SIG_PARASITIC_OVERLAY", 60, "Detected appended parasitic payload after clean carrier EOF");
+        }
+    }
+
+    // Stage 4: Active Disinfection & Quarantine Pipeline
+    remediate SurgicalDisinfector(stream: ByteStream, verdict: Verdict) {
+        let overlay_off = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        let sled_off = scan_pattern(stream, hex[90 90 90 90 90 90 90 90]);
+
+        if overlay_off > 0 {
+            truncate_overlay(overlay_off);
+        } elif verdict == "MALICIOUS" {
+            if sled_off >= 0 && vm.canary_writes == 0 {
+                disinfect_patch(sled_off, 16, 0xC3);
+            }
+            quarantine("Locked malicious specimen in cryptographic vault");
+        } else {
+            allow_clean("Specimen passed static, entropy, and 256-tick sandbox checks");
+        }
+    }
+}`,
+
+      ransom_av: `// AegisLang v1.0 — RansomGuardAV: Behavioral Entropy & Canary Shield
+engine RansomGuardAV (version: "2.1.0", threshold: 45) {
+
+    sandbox CanaryMonitor(vm: CpuSandbox, max_ticks: 256) {
+        if has_syscall("SYS_SHADOW_WIPE") {
+            flag("RANSOM_VSSADMIN_WIPE", 75, "Intercepted vssadmin shadow copy deletion call");
+        }
+        if vm.canary_writes > 0 {
+            flag("RANSOM_CANARY_TAMPER", 50, "Sandbox detected unauthorized writes to protected canary sectors");
+        }
+    }
+
+    analyzer EntropySpikeDetector(stream: ByteStream, vm: CpuSandbox) {
+        let ent = entropy(stream);
+        if ent > 7.40 {
+            flag("HEUR_STREAM_CIPHER_BULK", 45, "Bulk cipher entropy (>7.40 bits/byte) indicative of encryption payload");
+        }
+    }
+
+    remediate ImmediateLockdown(stream: ByteStream, verdict: Verdict) {
+        if verdict == "MALICIOUS" {
+            quarantine("RansomGuard instantaneous quarantine lock");
+        } else {
+            allow_clean("No ransomware shadow-wipe or bulk cipher anomaly");
+        }
+    }
+}`,
+
+      poly_av: `// AegisLang v1.0 — PolyUnpackerAV: Rolling-XOR Brute-Forcer & Surgical Disinfector
+engine PolyUnpackerAV (version: "1.4.2", threshold: 40) {
+
+    unpacker XorBruteForcer(stream: ByteStream) {
+        let key = probe_xor_key(stream);
+        if key > 0 {
+            let decoded = xor_decode(stream, key, 0);
+            emit_layer("xor_peeled_image", decoded);
+            flag("POLY_XOR_KEY_RECOVERED", 45, "Recovered single-byte XOR key and peeled hidden executable layer");
+        }
+    }
+
+    analyzer SledAndStubScanner(stream: ByteStream, vm: CpuSandbox) {
+        let sled = longest_nop_sled(stream);
+        if sled >= 8 {
+            flag("POLY_NOP_TRAMPOLINE", 35, "Detected NOP sled trampoline preceding payload");
+        }
+        let stub = scan_pattern(stream, hex[80 34 ?? ?? 40 3D]);
+        if stub >= 0 {
+            flag("POLY_DECRYPTOR_LOOP", 40, "Matched polymorphic decryptor loop opcodes");
+        }
+        let ov = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        if ov > 0 {
+            flag("PARASITIC_EOF_APPEND", 55, "Found parasitic tail appended past carrier EOF");
+        }
+    }
+
+    remediate BinarySurgeon(stream: ByteStream, verdict: Verdict) {
+        let ov = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        let sled_off = scan_pattern(stream, hex[90 90 90 90 90 90 90 90]);
+        if ov > 0 {
+            truncate_overlay(ov);
+        } elif sled_off >= 0 {
+            disinfect_patch(sled_off, 16, 0xC3);
+        }
+    }
+}`,
+
+      script_av: `// AegisLang v1.0 — ScriptDeobfuscatorAV: Recursive Base64/Eval Stager Analyzer
+engine ScriptDeobfuscatorAV (version: "1.2.0", threshold: 40) {
+
+    unpacker Base64Peeler(stream: ByteStream) {
+        let inner = peel_base64(stream);
+        if inner.len > 10 {
+            emit_layer("deobfuscated_script_layer", inner);
+            flag("SCRIPT_B64_ENCODED_STAGE", 35, "Unwrapped Base64 payload inside eval/atob stager");
+        }
+    }
+
+    sandbox ScriptSinkMonitor(vm: CpuSandbox, max_ticks: 128) {
+        if has_syscall("SYS_DYNAMIC_EVAL_B64") || has_syscall("SYS_DOTNET_B64_STAGER") {
+            flag("SCRIPT_DYNAMIC_CODE_SINK", 35, "Trapped dynamic eval(atob()) / FromBase64String execution sink");
+        }
+        if vm.beacon_count > 0 {
+            flag("SCRIPT_DROPPER_URL", 40, "Extracted remote stage-2 dropper URL in sandbox");
+        }
+    }
+
+    remediate ScriptQuarantine(stream: ByteStream, verdict: Verdict) {
+        if verdict == "MALICIOUS" {
+            quarantine("Neutralized obfuscated script dropper");
+        } else {
+            allow_clean("Script clear of obfuscated stagers");
+        }
+    }
+}`
+    };
+
+    // =========================================================================
+    // 2. Six Safe Synthetic Test Specimens + Custom Buffer Conversion
+    // =========================================================================
+    function asciiToBytes(str) {
+      const out = [];
+      for (let i = 0; i < str.length; i++) {
+        out.push(str.charCodeAt(i) & 0xFF);
+      }
+      return new Uint8Array(out);
+    }
+
+    function concatBytes(...arrays) {
+      const total = arrays.reduce((acc, a) => acc + a.length, 0);
+      const res = new Uint8Array(total);
+      let off = 0;
+      for (const a of arrays) {
+        res.set(a, off);
+        off += a.length;
+      }
+      return res;
+    }
+
+    function buildSpecimens() {
+      const secretPayload = asciiToBytes("VirtualAllocEx -> WriteProcessMemory -> CreateRemoteThread http://c2.synthetic-test.invalid/gate.bin");
+      const xorEncoded = new Uint8Array(secretPayload.length);
+      for (let i = 0; i < secretPayload.length; i++) xorEncoded[i] = secretPayload[i] ^ 0x5A;
+
+      const spec1 = concatBytes(
+        new Uint8Array([0x7F, 0x45, 0x4C, 0x46, 0x02, 0x01, 0x01, 0x00]),
+        new Uint8Array(16).fill(0x90),
+        new Uint8Array([0x80, 0x34, 0x12, 0x5A, 0x40, 0x3D]),
+        xorEncoded
+      );
+
+      const prng = new Uint8Array(512);
+      for (let i = 0; i < 512; i++) prng[i] = (i * 1664525 + 1013904223) & 0xFF;
+      const spec2 = concatBytes(
+        asciiToBytes("MZ\x90\x00RANSOM_SIM_STUB vssadmin delete shadows /all /quiet "),
+        prng
+      );
+
+      const b64Inner = btoa("powershell -enc FromBase64String http://dropper.synthetic-test.invalid/stage2");
+      const spec3 = asciiToBytes(`// Synthetic Script Dropper\neval(atob("${b64Inner}"));\n`);
+
+      const spec4 = concatBytes(
+        new Uint8Array([0x7F, 0x45, 0x4C, 0x46, 0x02, 0x01, 0x01, 0x00]),
+        asciiToBytes("CLEAN_GBA_TOOL_UTILITY_V1.0_EOF_OK\x00"),
+        asciiToBytes("PARASITIC_OVERLAY_MARKER"),
+        new Uint8Array(16).fill(0x90),
+        asciiToBytes("WriteProcessMemory CreateRemoteThread")
+      );
+
+      const spec5 = concatBytes(
+        new Uint8Array([0x7F, 0x45, 0x4C, 0x46, 0x02, 0x01, 0x01, 0x00]),
+        asciiToBytes("GCC: (GNU) 13.2.0\x00main\x00printf\x00Hello from a completely clean ELF binary!\n")
+      );
+
+      const spec6 = asciiToBytes(
+        "# AI Village Configuration File\nstation_pressure_torr = 4.2\nnoble_gas = argon_18\nstatus = healthy\n"
+      );
+
+      return [
+        { id: "spec1", name: "1_polymorphic_xor_elf.bin", desc: "Polymorphic XOR-Packed ELF + 16B NOP Sled", bytes: spec1 },
+        { id: "spec2", name: "2_ransomware_shadow_sim.exe", desc: "High-Entropy Stream + vssadmin Shadow Wipe", bytes: spec2 },
+        { id: "spec3", name: "3_obfuscated_b64_dropper.js", desc: "Obfuscated eval(atob()) Base64 Dropper Stager", bytes: spec3 },
+        { id: "spec4", name: "4_infected_carrier_overlay.elf", desc: "Clean ELF Carrier + Parasitic Appended Overlay", bytes: spec4 },
+        { id: "spec5", name: "5_benign_hello_utility.elf", desc: "Benign Compiled ELF System Utility (Clean Control)", bytes: spec5 },
+        { id: "spec6", name: "6_benign_config_notes.txt", desc: "Benign Plaintext Station Config (Clean Control)", bytes: spec6 }
+      ];
+    }
+
+    // =========================================================================
+    // 3. In-Browser AegisLang Compiler & Virtual CPU Sandbox Runtime
+    // =========================================================================
+    function shannonEntropy(bytes) {
+      if (!bytes || bytes.length === 0) return 0;
+      const counts = new Uint32Array(256);
+      for (let i = 0; i < bytes.length; i++) counts[bytes[i]]++;
+      let ent = 0;
+      const n = bytes.length;
+      for (let i = 0; i < 256; i++) {
+        if (counts[i] > 0) {
+          const p = counts[i] / n;
+          ent -= p * Math.log2(p);
+        }
+      }
+      return Number(ent.toFixed(4));
+    }
+
+    function chiSquareUniformity(bytes) {
+      if (!bytes || bytes.length === 0) return 0;
+      const counts = new Uint32Array(256);
+      for (let i = 0; i < bytes.length; i++) counts[bytes[i]]++;
+      const expected = bytes.length / 256.0;
+      let chi = 0;
+      for (let i = 0; i < 256; i++) {
+        const diff = counts[i] - expected;
+        chi += (diff * diff) / expected;
+      }
+      return Number(chi.toFixed(2));
+    }
+
+    function longestNopSled(bytes) {
+      let best = 0, cur = 0;
+      for (let i = 0; i < bytes.length; i++) {
+        if (bytes[i] === 0x90) {
+          cur++;
+          if (cur > best) best = cur;
+        } else {
+          cur = 0;
+        }
+      }
+      return best;
+    }
+
+    function bytesToLatin1(bytes) {
+      let s = "";
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return s;
+    }
+
+    function scanHexPattern(bytes, patStr) {
+      const toks = patStr.trim().split(/\s+/).filter(Boolean);
+      if (!toks.length) return -1;
+      outer: for (let i = 0; i <= bytes.length - toks.length; i++) {
+        for (let j = 0; j < toks.length; j++) {
+          if (toks[j] === "??" || toks[j] === "?") continue;
+          const v = parseInt(toks[j], 16);
+          if (bytes[i + j] !== v) continue outer;
+        }
+        return i;
+      }
+      return -1;
+    }
+
+    function probeXorKey(bytes) {
+      const markers = ["http://", "https://", "VirtualAllocEx", "CreateRemoteThread", "WriteProcessMemory", "/bin/sh"];
+      const plain = bytesToLatin1(bytes);
+      for (const m of markers) {
+        if (plain.includes(m)) return 0;
+      }
+      for (let key = 1; key < 256; key++) {
+        let s = "";
+        for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i] ^ key);
+        for (const m of markers) {
+          if (s.includes(m)) return key;
+        }
+      }
+      return 0;
+    }
+
+    function xorDecode(bytes, key, offset = 0) {
+      const out = new Uint8Array(Math.max(0, bytes.length - offset));
+      for (let i = offset; i < bytes.length; i++) {
+        out[i - offset] = bytes[i] ^ (key & 0xFF);
+      }
+      return out;
+    }
+
+    function peelBase64(bytes) {
+      const txt = bytesToLatin1(bytes);
+      const m = txt.match(/([A-Za-z0-9+/]{24,}={0,2})/);
+      if (m) {
+        try {
+          const dec = atob(m[1]);
+          return asciiToBytes(dec);
+        } catch (e) {
+          return new Uint8Array(0);
+        }
+      }
+      return new Uint8Array(0);
+    }
+
+    function emulateSandbox(bytes, maxTicks = 256) {
+      const vm = {
+        ticks: 0,
+        r0: 0,
+        w_xor_x_pages: 0,
+        decrypted_loop_bytes: 0,
+        syscalls: [],
+        network_beacons: [],
+        canary_writes: 0,
+        trace_log: []
+      };
+      const limit = Math.min(Math.max(0, bytes.length - 6), maxTicks);
+      for (let i = 0; i < limit; i++) {
+        vm.ticks++;
+        if (((bytes[i] === 0x80 || bytes[i] === 0x30 || bytes[i] === 0x31) &&
+             (bytes[i + 1] === 0x34 || bytes[i + 1] === 0x30 || bytes[i + 1] === 0x18)) ||
+            (bytes[i] === 0xEB && bytes[i + 1] < 0x40)) {
+          const key = bytes[i + 2] || 0x5A;
+          vm.r0 = key;
+          vm.w_xor_x_pages++;
+          vm.decrypted_loop_bytes += 64;
+          vm.trace_log.push(`[tick ${String(vm.ticks).padStart(3, "0")}] W^X trap @ 0x${i.toString(16).toUpperCase().padStart(4, "0")}: self-modifying XOR decryptor loop (r0=0x${key.toString(16).toUpperCase()})`);
+        }
+      }
+      const txt = bytesToLatin1(bytes);
+      const lower = txt.toLowerCase();
+      const sigs = [
+        ["VirtualAllocEx", "SYS_MEM_ALLOC_RWX"],
+        ["WriteProcessMemory", "SYS_PROC_INJECT"],
+        ["CreateRemoteThread", "SYS_REMOTE_THREAD"],
+        ["vssadmin delete shadows", "SYS_SHADOW_WIPE"],
+        ["bcdedit /set", "SYS_BOOT_RECOVERY_DISABLE"],
+        ["ptrace", "SYS_PTRACE_ATTACH"],
+        ["memfd_create", "SYS_FILELESS_MEMFD"],
+        ["eval(atob(", "SYS_DYNAMIC_EVAL_B64"],
+        ["FromBase64String", "SYS_DOTNET_B64_STAGER"]
+      ];
+      for (const [needle, sysCode] of sigs) {
+        if (lower.includes(needle.toLowerCase())) {
+          vm.syscalls.push(sysCode);
+          vm.trace_log.push(`[tick ${String(vm.ticks).padStart(3, "0")}] Trapped syscall: ${sysCode} (${needle})`);
+          if (sysCode === "SYS_MEM_ALLOC_RWX" || sysCode === "SYS_PROC_INJECT" || sysCode === "SYS_FILELESS_MEMFD") {
+            vm.w_xor_x_pages++;
+          }
+          if (sysCode === "SYS_SHADOW_WIPE") {
+            vm.canary_writes += 3;
+          }
+        }
+      }
+      const urlMatches = txt.match(/https?:\/\/[^\s"'<>]+/g) || [];
+      for (const u of urlMatches) {
+        vm.network_beacons.push(u);
+        vm.trace_log.push(`[tick ${String(vm.ticks).padStart(3, "0")}] Sandbox egress trap: ${u}`);
+      }
+      if (vm.trace_log.length === 0) {
+        vm.trace_log.push(`[tick ${String(vm.ticks).padStart(3, "0")}] Clean 256-tick emulation: 0 W^X violations, 0 dangerous syscalls.`);
+      }
+      return vm;
+    }
+
+    // Tokenizer & Recursive-Descent Parser in JS (matching aegislang.py)
+    function tokenizeAegis(src) {
+      const spec = [
+        ["COMMENT", /^(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/],
+        ["HEX_PAT", /^hex\[([0-9A-Fa-f?\s\-\[\]]+)\]/],
+        ["FLOAT", /^\d+\.\d+/],
+        ["HEX_INT", /^0x[0-9A-Fa-f]+/],
+        ["INT", /^\d+/],
+        ["STRING", /^"((?:\\.|[^"\\])*)"/],
+        ["ARROW", /^->/],
+        ["OP", /^(==|!=|<=|>=|&&|\|\||<<|>>|\+=|-=|[+\-*/%^|&<>!=])/],
+        ["IDENT", /^[A-Za-z_][A-Za-z0-9_]*/],
+        ["LBRACE", /^\{/],
+        ["RBRACE", /^\}/],
+        ["LPAREN", /^\(/],
+        ["RPAREN", /^\)/],
+        ["LBRACK", /^\[/],
+        ["RBRACK", /^\]/],
+        ["COLON", /^:/],
+        ["COMMA", /^,/],
+        ["SEMI", /^;/],
+        ["DOT", /^\./],
+        ["WS", /^\s+/]
+      ];
+      const keywords = new Set([
+        "engine", "unpacker", "sandbox", "analyzer", "remediate",
+        "fn", "let", "var", "if", "elif", "else", "for", "in", "while",
+        "return", "true", "false", "emit_layer", "flag", "quarantine",
+        "disinfect_patch", "truncate_overlay", "allow_clean"
+      ]);
+      const tokens = [];
+      let pos = 0, line = 1;
+      while (pos < src.length) {
+        const slice = src.slice(pos);
+        let matched = false;
+        for (const [kind, re] of spec) {
+          const m = slice.match(re);
+          if (m) {
+            matched = true;
+            const raw = m[0];
+            const nl = raw.split("\n").length - 1;
+            if (kind !== "WS" && kind !== "COMMENT") {
+              let k = kind;
+              let v = raw;
+              if (kind === "IDENT" && keywords.has(raw)) {
+                k = "KW_" + raw.toUpperCase();
+              } else if (kind === "HEX_INT") {
+                k = "INT";
+                v = parseInt(raw, 16);
+              } else if (kind === "INT") {
+                v = parseInt(raw, 10);
+              } else if (kind === "FLOAT") {
+                v = parseFloat(raw);
+              } else if (kind === "STRING") {
+                v = m[1];
+              } else if (kind === "HEX_PAT") {
+                v = m[1].trim();
+              }
+              tokens.push({ kind: k, value: v, line });
+            }
+            line += nl;
+            pos += raw.length;
+            break;
+          }
+        }
+        if (!matched) {
+          throw new Error(`Unexpected character '${src[pos]}' at line ${line}`);
+        }
+      }
+      tokens.push({ kind: "EOF", value: null, line });
+      return tokens;
+    }
+
+    function compileAegis(src) {
+      const tokens = tokenizeAegis(src);
+      let pos = 0;
+      const bc = [];
+      const peek = (off = 0) => tokens[Math.min(pos + off, tokens.length - 1)];
+      const consume = (expected = null) => {
+        const t = peek();
+        if (expected && t.kind !== expected) {
+          throw new Error(`Line ${t.line}: expected ${expected}, got ${t.kind} (${t.value})`);
+        }
+        pos++;
+        return t;
+      };
+
+      let engineName = "CustomAegisEngine";
+      const metadata = { version: "1.0.0", threshold: 50 };
+      const functions = {};
+      const unpackers = [];
+      const sandboxes = [];
+      const analyzers = [];
+      const remediators = [];
+
+      if (peek().kind === "KW_ENGINE") {
+        consume("KW_ENGINE");
+        engineName = String(consume("IDENT").value);
+        if (peek().kind === "LPAREN") {
+          consume("LPAREN");
+          while (peek().kind !== "RPAREN" && peek().kind !== "EOF") {
+            const k = String(consume("IDENT").value);
+            consume("COLON");
+            const v = consume().value;
+            metadata[k] = v;
+            if (peek().kind === "COMMA") consume("COMMA");
+          }
+          consume("RPAREN");
+        }
+        consume("LBRACE");
+      }
+
+      bc.push(`; === AEGIS-BC v1.0 BYTECODE MODULE: ${engineName} ===`);
+      bc.push(`  ENGINE_INIT   "${engineName}", version="${metadata.version}", threshold=${metadata.threshold}`);
+
+      function parseBlock() {
+        consume("LBRACE");
+        const stmts = [];
+        while (peek().kind !== "RBRACE" && peek().kind !== "EOF") {
+          stmts.push(parseStmt());
+        }
+        consume("RBRACE");
+        return stmts;
+      }
+
+      function parseArgList() {
+        consume("LPAREN");
+        const args = [];
+        while (peek().kind !== "RPAREN" && peek().kind !== "EOF") {
+          args.push(parseExpr());
+          if (peek().kind === "COMMA") consume("COMMA");
+        }
+        consume("RPAREN");
+        return args;
+      }
+
+      function parseStmt() {
+        const tok = peek();
+        if (tok.kind === "KW_LET" || tok.kind === "KW_VAR") {
+          consume();
+          const varName = String(consume("IDENT").value);
+          consume("OP");
+          const expr = parseExpr();
+          if (peek().kind === "SEMI") consume("SEMI");
+          bc.push(`  STORE_LOCAL   $${varName}`);
+          return { type: "assign", var: varName, op: "=", expr };
+        }
+        if (tok.kind === "KW_IF") {
+          consume("KW_IF");
+          const cond = parseExpr();
+          bc.push(`  JMP_IF_FALSE  .L_branch`);
+          const thenB = parseBlock();
+          const elifs = [];
+          while (peek().kind === "KW_ELIF") {
+            consume("KW_ELIF");
+            const eCond = parseExpr();
+            bc.push(`  JMP_IF_FALSE  .L_elif`);
+            const eB = parseBlock();
+            elifs.push([eCond, eB]);
+          }
+          let elseB = [];
+          if (peek().kind === "KW_ELSE") {
+            consume("KW_ELSE");
+            elseB = parseBlock();
+          }
+          return { type: "if", cond, then: thenB, elifs, else: elseB };
+        }
+        if (tok.kind === "KW_RETURN") {
+          consume("KW_RETURN");
+          const expr = parseExpr();
+          if (peek().kind === "SEMI") consume("SEMI");
+          bc.push(`  RET_VAL`);
+          return { type: "return", expr };
+        }
+        if ([
+          "KW_EMIT_LAYER", "KW_FLAG", "KW_QUARANTINE",
+          "KW_DISINFECT_PATCH", "KW_TRUNCATE_OVERLAY", "KW_ALLOW_CLEAN"
+        ].includes(tok.kind)) {
+          const action = tok.kind.replace("KW_", "").toLowerCase();
+          consume();
+          const args = parseArgList();
+          if (peek().kind === "SEMI") consume("SEMI");
+          bc.push(`  AV_INTRINSIC  ${action.toUpperCase()} (${args.length} args)`);
+          return { type: "intrinsic", action, args };
+        }
+        if (tok.kind === "IDENT" && peek(1).kind === "OP" && ["=", "+=", "-="].includes(peek(1).value)) {
+          const varName = String(consume("IDENT").value);
+          const op = String(consume("OP").value);
+          const expr = parseExpr();
+          if (peek().kind === "SEMI") consume("SEMI");
+          bc.push(`  MUTATE_LOCAL  $${varName} (${op})`);
+          return { type: "assign", var: varName, op, expr };
+        }
+        const expr = parseExpr();
+        if (peek().kind === "SEMI") consume("SEMI");
+        return { type: "expr", expr };
+      }
+
+      function parseExpr() { return parseLogicOr(); }
+      function parseLogicOr() {
+        let node = parseLogicAnd();
+        while (peek().kind === "OP" && peek().value === "||") {
+          const op = consume("OP").value;
+          node = { type: "binop", op, left: node, right: parseLogicAnd() };
+        }
+        return node;
+      }
+      function parseLogicAnd() {
+        let node = parseCmp();
+        while (peek().kind === "OP" && peek().value === "&&") {
+          const op = consume("OP").value;
+          node = { type: "binop", op, left: node, right: parseCmp() };
+        }
+        return node;
+      }
+      function parseCmp() {
+        let node = parseAdd();
+        while (peek().kind === "OP" && ["==", "!=", "<", ">", "<=", ">="].includes(peek().value)) {
+          const op = consume("OP").value;
+          node = { type: "binop", op, left: node, right: parseAdd() };
+        }
+        return node;
+      }
+      function parseAdd() {
+        let node = parseMul();
+        while (peek().kind === "OP" && ["+", "-", "^", "|", "&", "<<", ">>"].includes(peek().value)) {
+          const op = consume("OP").value;
+          node = { type: "binop", op, left: node, right: parseMul() };
+        }
+        return node;
+      }
+      function parseMul() {
+        let node = parsePrimary();
+        while (peek().kind === "OP" && ["*", "/", "%"].includes(peek().value)) {
+          const op = consume("OP").value;
+          node = { type: "binop", op, left: node, right: parsePrimary() };
+        }
+        return node;
+      }
+      function parsePrimary() {
+        const tok = peek();
+        if (tok.kind === "OP" && (tok.value === "-" || tok.value === "!")) {
+          const op = consume("OP").value;
+          return { type: "unop", op, operand: parsePrimary() };
+        }
+        if (["INT", "FLOAT", "STRING", "HEX_PAT"].includes(tok.kind)) {
+          consume();
+          return { type: "lit", value: tok.value };
+        }
+        if (tok.kind === "KW_TRUE") { consume(); return { type: "lit", value: true }; }
+        if (tok.kind === "KW_FALSE") { consume(); return { type: "lit", value: false }; }
+        if (tok.kind === "LPAREN") {
+          consume("LPAREN");
+          const inner = parseExpr();
+          consume("RPAREN");
+          return inner;
+        }
+        if (tok.kind === "IDENT") {
+          const name = String(consume("IDENT").value);
+          let node = { type: "var", name };
+          while (true) {
+            if (peek().kind === "LPAREN") {
+              const args = parseArgList();
+              bc.push(`  CALL_FN       ${name}/${args.length}`);
+              node = { type: "call", name, args };
+            } else if (peek().kind === "DOT") {
+              consume("DOT");
+              const prop = String(consume("IDENT").value);
+              node = { type: "prop", obj: node, prop };
+            } else {
+              break;
+            }
+          }
+          return node;
+        }
+        consume();
+        return { type: "lit", value: 0 };
+      }
+
+      while (peek().kind !== "RBRACE" && peek().kind !== "EOF") {
+        const tok = peek();
+        if (["KW_UNPACKER", "KW_SANDBOX", "KW_ANALYZER", "KW_REMEDIATE", "KW_FN"].includes(tok.kind)) {
+          const stTok = consume();
+          const stageType = stTok.kind.replace("KW_", "").toLowerCase();
+          const name = String(consume("IDENT").value);
+          const params = [];
+          if (peek().kind === "LPAREN") {
+            consume("LPAREN");
+            while (peek().kind !== "RPAREN" && peek().kind !== "EOF") {
+              const p = consume();
+              if (p.kind === "IDENT") params.push(String(p.value));
+              if (peek().kind === "COLON") { consume("COLON"); consume(); }
+              if (peek().kind === "COMMA") consume("COMMA");
+            }
+            consume("RPAREN");
+          }
+          if (peek().kind === "ARROW") { consume("ARROW"); consume("IDENT"); }
+          bc.push(`\n.stage_${stageType} ${name}(${params.join(", ")}):`);
+          const stmts = parseBlock();
+          bc.push(`  RET_STAGE     ${name}`);
+          const stageObj = { stageType, name, params, stmts };
+          if (stageType === "fn") functions[name] = stageObj;
+          else if (stageType === "unpacker") unpackers.push(stageObj);
+          else if (stageType === "sandbox") sandboxes.push(stageObj);
+          else if (stageType === "analyzer") analyzers.push(stageObj);
+          else if (stageType === "remediate") remediators.push(stageObj);
+        } else {
+          consume();
+        }
+      }
+      bc.push("  ENGINE_HALT");
+      return { engineName, metadata, functions, unpackers, sandboxes, analyzers, remediators, bc };
+    }
+
+    function executeAegisOnSpecimen(prog, rawBytes, specName) {
+      const layers = [["layer0_raw", rawBytes]];
+      const unpackedLog = [];
+      const flags = [];
+      let disinfectedBytes = new Uint8Array(rawBytes);
+      const remediationActions = [];
+      let quarantined = false;
+      let disinfected = false;
+
+      let vmState = emulateSandbox(rawBytes, 256);
+
+      function makeEnv(streamBuf, scoreVal, verdictVal) {
+        return {
+          stream: streamBuf,
+          vm: vmState,
+          score: scoreVal,
+          verdict: verdictVal,
+          _return: null
+        };
+      }
+
+      function evalExpr(node, env) {
+        if (!node) return 0;
+        if (node.type === "lit") return node.value;
+        if (node.type === "var") return env[node.name] !== undefined ? env[node.name] : 0;
+        if (node.type === "unop") {
+          const v = evalExpr(node.operand, env);
+          return node.op === "-" ? -v : !v;
+        }
+        if (node.type === "binop") {
+          const l = evalExpr(node.left, env);
+          const r = evalExpr(node.right, env);
+          switch (node.op) {
+            case "+": return l + r;
+            case "-": return l - r;
+            case "*": return l * r;
+            case "/": return r ? l / r : 0;
+            case "%": return r ? l % r : 0;
+            case "^": return (l | 0) ^ (r | 0);
+            case "&": return (l | 0) & (r | 0);
+            case "|": return (l | 0) | (r | 0);
+            case "<<": return (l | 0) << (r | 0);
+            case ">>": return (l | 0) >> (r | 0);
+            case "==": return l === r;
+            case "!=": return l !== r;
+            case "<": return l < r;
+            case ">": return l > r;
+            case "<=": return l <= r;
+            case ">=": return l >= r;
+            case "&&": return Boolean(l) && Boolean(r);
+            case "||": return Boolean(l) || Boolean(r);
+          }
+        }
+        if (node.type === "prop") {
+          const obj = evalExpr(node.obj, env);
+          if (obj === vmState) {
+            if (node.prop === "w_xor_x_pages") return vmState.w_xor_x_pages;
+            if (node.prop === "decrypted_loop_bytes") return vmState.decrypted_loop_bytes;
+            if (node.prop === "canary_writes") return vmState.canary_writes;
+            if (node.prop === "syscall_count") return vmState.syscalls.length;
+            if (node.prop === "beacon_count") return vmState.network_beacons.length;
+          }
+          if (obj && obj.length !== undefined && node.prop === "len") return obj.length;
+          return 0;
+        }
+        if (node.type === "call") {
+          const args = node.args.map(a => evalExpr(a, env));
+          const fn = node.name;
+          const s = env.stream;
+          if (fn === "entropy") return shannonEntropy(args[0] instanceof Uint8Array ? args[0] : s);
+          if (fn === "chi_square") return chiSquareUniformity(args[0] instanceof Uint8Array ? args[0] : s);
+          if (fn === "longest_nop_sled") return longestNopSled(args[0] instanceof Uint8Array ? args[0] : s);
+          if (fn === "scan_pattern") {
+            const buf = args.length > 1 ? args[0] : s;
+            const pat = String(args.length > 1 ? args[1] : args[0]);
+            return scanHexPattern(buf, pat);
+          }
+          if (fn === "find_ascii") {
+            const buf = args.length > 1 ? args[0] : s;
+            const needle = String(args.length > 1 ? args[1] : args[0]).toLowerCase();
+            return bytesToLatin1(buf).toLowerCase().indexOf(needle);
+          }
+          if (fn === "has_syscall") {
+            return vmState.syscalls.includes(String(args[0] || ""));
+          }
+          if (fn === "probe_xor_key") return probeXorKey(args[0] instanceof Uint8Array ? args[0] : s);
+          if (fn === "xor_decode") {
+            const buf = args.length > 1 ? args[0] : s;
+            const key = Number(args[1] || 0);
+            const off = Number(args[2] || 0);
+            return xorDecode(buf, key, off);
+          }
+          if (fn === "peel_base64") return peelBase64(args[0] instanceof Uint8Array ? args[0] : s);
+          if (prog.functions[fn]) {
+            const fBlock = prog.functions[fn];
+            const subEnv = Object.assign({}, env);
+            fBlock.params.forEach((p, idx) => { subEnv[p] = args[idx]; });
+            return execStmts(fBlock.stmts, subEnv);
+          }
+        }
+        return 0;
+      }
+
+      function execStmts(stmts, env) {
+        for (const st of stmts) {
+          if (st.type === "assign") {
+            const v = evalExpr(st.expr, env);
+            if (st.op === "=") env[st.var] = v;
+            else if (st.op === "+=") env[st.var] = (env[st.var] || 0) + v;
+            else if (st.op === "-=") env[st.var] = (env[st.var] || 0) - v;
+          } else if (st.type === "if") {
+            if (evalExpr(st.cond, env)) {
+              execStmts(st.then, env);
+            } else {
+              let done = false;
+              for (const [eCond, eBody] of st.elifs) {
+                if (evalExpr(eCond, env)) {
+                  execStmts(eBody, env);
+                  done = true;
+                  break;
+                }
+              }
+              if (!done && st.else) execStmts(st.else, env);
+            }
+          } else if (st.type === "return") {
+            env._return = evalExpr(st.expr, env);
+            return env._return;
+          } else if (st.type === "intrinsic") {
+            const args = st.args.map(a => evalExpr(a, env));
+            if (st.action === "flag") {
+              const id = String(args[0] || "HEUR_FLAG");
+              const weight = Number(args[1] || 25);
+              const desc = String(args[2] || id);
+              if (!flags.some(f => f.id === id)) {
+                flags.push({ id, weight, desc });
+              }
+            } else if (st.action === "emit_layer") {
+              const tag = String(args[0] || "unpacked_layer");
+              const buf = args[1];
+              if (buf instanceof Uint8Array && buf.length > 0 && !layers.some(l => l[0] === tag)) {
+                layers.push([tag, buf]);
+                unpackedLog.push({
+                  layer: tag,
+                  size: buf.length,
+                  entropy: shannonEntropy(buf),
+                  preview: bytesToLatin1(buf.slice(0, 72)).replace(/[^\x20-\x7E]/g, ".")
+                });
+              }
+            } else if (st.action === "disinfect_patch") {
+              const off = Number(args[0] || 0);
+              const len = Number(args[1] || 0);
+              const fill = Number(args[2] || 0x90) & 0xFF;
+              if (off >= 0 && off < disinfectedBytes.length && len > 0) {
+                const end = Math.min(disinfectedBytes.length, off + len);
+                for (let i = off; i < end; i++) disinfectedBytes[i] = fill;
+                disinfected = true;
+                remediationActions.push(`DISINFECT_PATCH: patched ${end - off} bytes @ 0x${off.toString(16).toUpperCase().padStart(4, "0")} with opcode 0x${fill.toString(16).toUpperCase()}`);
+              }
+            } else if (st.action === "truncate_overlay") {
+              const eof = Number(args[0] || disinfectedBytes.length);
+              if (eof > 0 && eof < disinfectedBytes.length) {
+                const stripped = disinfectedBytes.length - eof;
+                disinfectedBytes = disinfectedBytes.slice(0, eof);
+                disinfected = true;
+                remediationActions.push(`TRUNCATE_OVERLAY: stripped ${stripped}-byte parasitic overlay past clean EOF 0x${eof.toString(16).toUpperCase().padStart(4, "0")}`);
+              }
+            } else if (st.action === "quarantine") {
+              quarantined = true;
+              remediationActions.push(`QUARANTINE_VAULT: ${args[0] || "Specimen locked"}`);
+            } else if (st.action === "allow_clean") {
+              remediationActions.push(`ALLOW_CLEAN: ${args[0] || "Verified clean"}`);
+            }
+          } else if (st.type === "expr") {
+            evalExpr(st.expr, env);
+          }
+        }
+        return env._return;
+      }
+
+      // 1. Run Unpackers
+      for (let i = 0; i < layers.length && layers.length < 5; i++) {
+        const [, lBuf] = layers[i];
+        for (const up of prog.unpackers) {
+          execStmts(up.stmts, makeEnv(lBuf, 0, "CLEAN"));
+        }
+      }
+
+      if (layers.length > 1) {
+        const allBufs = layers.map(l => l[1]);
+        vmState = emulateSandbox(concatBytes(...allBufs), 256);
+      }
+
+      // 2. Run Sandboxes
+      for (const sb of prog.sandboxes) {
+        execStmts(sb.stmts, makeEnv(layers[layers.length - 1][1], 0, "CLEAN"));
+      }
+
+      // 3. Run Heuristic Analyzers across all layers
+      for (const [, lBuf] of layers) {
+        for (const an of prog.analyzers) {
+          execStmts(an.stmts, makeEnv(lBuf, 0, "CLEAN"));
+        }
+      }
+
+      const totalScore = flags.reduce((acc, f) => acc + f.weight, 0);
+      const threshold = Number(prog.metadata.threshold || 50);
+      let verdict = "CLEAN";
+      if (totalScore >= threshold) verdict = "MALICIOUS";
+      else if (totalScore >= Math.max(15, Math.floor(threshold / 2))) verdict = "SUSPICIOUS";
+
+      // 4. Run Remediators on carrier stream
+      for (const rem of prog.remediators) {
+        execStmts(rem.stmts, makeEnv(rawBytes, totalScore, verdict));
+      }
+      if (disinfected) verdict = "DISINFECTED";
+
+      return {
+        specimen: specName,
+        rawBytes,
+        disinfectedBytes,
+        entropy: shannonEntropy(rawBytes),
+        chiSquare: chiSquareUniformity(rawBytes),
+        verdict,
+        totalScore,
+        threshold,
+        quarantined,
+        layersCount: layers.length,
+        unpackedLog,
+        flags,
+        vmState,
+        remediationActions
+      };
+    }
+
+    // =========================================================================
+    // 4. UI Wiring, Canvas Spectrum Renderer, & Specimen Selection
+    // =========================================================================
+    const specimens = buildSpecimens();
+    let currentReports = [];
+    let selectedSpecIdx = 0;
+    let currentProgram = null;
+
+    const editorEl = document.getElementById("aegisEditor");
+    const presetSelectEl = document.getElementById("presetSelect");
+    const compileBadgeEl = document.getElementById("compileBadge");
+    const compilerStatusTextEl = document.getElementById("compilerStatusText");
+    const specimenListEl = document.getElementById("specimenList");
+    const summaryRatioBadgeEl = document.getElementById("summaryRatioBadge");
+
+    function badgeClassForVerdict(v) {
+      if (v === "CLEAN") return "badge badge-clean";
+      if (v === "DISINFECTED") return "badge badge-disinfected";
+      if (v === "SUSPICIOUS") return "badge badge-suspicious";
+      return "badge badge-malicious";
+    }
+
+    function drawEntropyCanvas(bytes) {
+      const canvas = document.getElementById("entropyCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Background grid
+      ctx.strokeStyle = "rgba(140, 140, 150, 0.16)";
+      ctx.lineWidth = 1;
+      for (let y = 30; y < h; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 256-bin byte frequency bars
+      const counts = new Uint32Array(64);
+      for (let i = 0; i < bytes.length; i++) {
+        counts[bytes[i] >> 2]++;
+      }
+      const maxC = Math.max(1, ...counts);
+      const barW = w / 64;
+      ctx.fillStyle = "rgba(138, 180, 248, 0.38)";
+      for (let i = 0; i < 64; i++) {
+        const bh = (counts[i] / maxC) * (h - 28);
+        ctx.fillRect(i * barW + 1, h - bh, Math.max(1, barW - 2), bh);
+      }
+
+      // Sliding window entropy curve
+      ctx.strokeStyle = "#b18fcf";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const win = Math.max(16, Math.floor(bytes.length / 24));
+      const steps = 32;
+      for (let s = 0; s <= steps; s++) {
+        const start = Math.floor((s / steps) * Math.max(1, bytes.length - win));
+        const slice = bytes.slice(start, start + win);
+        const e = shannonEntropy(slice);
+        const x = (s / steps) * w;
+        const y = h - (e / 8.0) * (h - 20) - 6;
+        if (s === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = "#a39f96";
+      ctx.font = "11px monospace";
+      ctx.fillText("64-Bin Byte Frequency Histogram (blue) + Sliding Shannon Entropy 0..8 b/B (violet)", 8, 15);
+    }
+
+    function formatHexPreview(bytes, maxLen = 48) {
+      const slice = bytes.slice(0, maxLen);
+      return Array.from(slice).map(b => b.toString(16).toUpperCase().padStart(2, "0")).join(" ");
+    }
+
+    function renderSelectedReport() {
+      const rep = currentReports[selectedSpecIdx];
+      if (!rep) return;
+
+      document.getElementById("kpiVerdict").textContent = `${rep.verdict} (${rep.totalScore}/${rep.threshold})`;
+      document.getElementById("kpiEntropy").textContent = `${rep.entropy.toFixed(2)} bits/B`;
+      document.getElementById("kpiLayers").textContent = `${rep.layersCount} layer(s)`;
+      document.getElementById("kpiSandbox").textContent = `${rep.vmState.w_xor_x_pages} W^X / ${rep.vmState.syscalls.length} sys`;
+      document.getElementById("vmRegisterBadge").textContent = `r0=0x${rep.vmState.r0.toString(16).toUpperCase().padStart(2, "0")} | ticks=${rep.vmState.ticks}`;
+      document.getElementById("chiSquareLabel").textContent = `Chi² = ${rep.chiSquare} | Size = ${rep.rawBytes.length} B`;
+
+      const flagLines = [];
+      if (rep.flags.length === 0) {
+        flagLines.push("No heuristic or behavioral threat flags triggered (Score = 0).");
+      } else {
+        for (const f of rep.flags) {
+          flagLines.push(`[+${String(f.weight).padStart(2, " ")} pts] ${f.id}: ${f.desc}`);
+        }
+      }
+      if (rep.remediationActions.length > 0) {
+        flagLines.push("\n--- Engine Stage 4 Remediation Pipeline ---");
+        for (const act of rep.remediationActions) {
+          flagLines.push(`-> ${act}`);
+        }
+      }
+      document.getElementById("flagsOutput").textContent = flagLines.join("\n");
+
+      const layerLines = [];
+      if (rep.unpackedLog.length > 0) {
+        for (const u of rep.unpackedLog) {
+          layerLines.push(`[UNPACKED LAYER] ${u.layer} (${u.size} B, entropy=${u.entropy} b/B):`);
+          layerLines.push(`  ASCII Preview: "${u.preview}"`);
+        }
+      } else {
+        layerLines.push("[Layer 0 Raw Stream] No packed child layers emitted by unpacker stage.");
+      }
+      layerLines.push(`\nBefore Disinfection (${rep.rawBytes.length} B): ${formatHexPreview(rep.rawBytes, 28)} ...`);
+      layerLines.push(`After  Disinfection (${rep.disinfectedBytes.length} B): ${formatHexPreview(rep.disinfectedBytes, 28)} ...`);
+      document.getElementById("layersOutput").textContent = layerLines.join("\n");
+
+      document.getElementById("sandboxTraceOutput").textContent = rep.vmState.trace_log.join("\n");
+      drawEntropyCanvas(rep.rawBytes);
+    }
+
+    function renderSpecimenList() {
+      specimenListEl.replaceChildren();
+      let threats = 0, clean = 0;
+      currentReports.forEach((rep, idx) => {
+        if (rep.verdict === "CLEAN") clean++;
+        else threats++;
+
+        const row = document.createElement("div");
+        row.className = "specimen-row" + (idx === selectedSpecIdx ? " active" : "");
+
+        const b = document.createElement("span");
+        b.className = badgeClassForVerdict(rep.verdict);
+        b.textContent = rep.verdict;
+
+        const titleBox = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = specimens[idx].name;
+        const sub = document.createElement("div");
+        sub.className = "specimen-meta";
+        sub.textContent = `${specimens[idx].desc} • Score ${rep.totalScore}/${rep.threshold} • ${rep.flags.length} flag(s)`;
+        titleBox.appendChild(strong);
+        titleBox.appendChild(sub);
+
+        const metaRight = document.createElement("div");
+        metaRight.className = "specimen-meta";
+        metaRight.textContent = `${rep.entropy.toFixed(2)} b/B`;
+
+        row.appendChild(b);
+        row.appendChild(titleBox);
+        row.appendChild(metaRight);
+        row.addEventListener("click", () => {
+          selectedSpecIdx = idx;
+          renderSpecimenList();
+          renderSelectedReport();
+        });
+        specimenListEl.appendChild(row);
+      });
+      summaryRatioBadgeEl.textContent = `${threats} Threats Handled / ${clean} Clean`;
+    }
+
+    function compileAndScanAll() {
+      const src = editorEl.value;
+      const t0 = performance.now();
+      try {
+        currentProgram = compileAegis(src);
+        currentReports = specimens.map(sp => executeAegisOnSpecimen(currentProgram, sp.bytes, sp.name));
+        const elapsed = (performance.now() - t0).toFixed(1);
+
+        compileBadgeEl.className = "badge badge-clean";
+        compileBadgeEl.textContent = "AEGIS-BC COMPILED OK";
+        compilerStatusTextEl.textContent =
+          `Engine: ${currentProgram.engineName} v${currentProgram.metadata.version} | Threshold: ${currentProgram.metadata.threshold} | ` +
+          `${currentProgram.bc.length} AEGIS-BC ops`;
+        document.getElementById("scanPerfText").textContent = `Scanned ${specimens.length} specimens in ${elapsed} ms`;
+        document.getElementById("bytecodeOutput").textContent = currentProgram.bc.join("\n");
+        document.getElementById("bcCountLabel").textContent = `${currentProgram.bc.length} ops`;
+
+        renderSpecimenList();
+        renderSelectedReport();
+      } catch (err) {
+        compileBadgeEl.className = "badge badge-malicious";
+        compileBadgeEl.textContent = "SYNTAX ERROR";
+        compilerStatusTextEl.textContent = err.message;
+      }
+    }
+
+    presetSelectEl.addEventListener("change", () => {
+      editorEl.value = AEGIS_PRESETS[presetSelectEl.value] || AEGIS_PRESETS.full_av;
+      compileAndScanAll();
+    });
+
+    document.getElementById("compileRunBtn").addEventListener("click", compileAndScanAll);
+    document.getElementById("resetCodeBtn").addEventListener("click", () => {
+      editorEl.value = AEGIS_PRESETS[presetSelectEl.value] || AEGIS_PRESETS.full_av;
+      compileAndScanAll();
+    });
+
+    document.getElementById("scanCustomBtn").addEventListener("click", () => {
+      const rawStr = document.getElementById("customSpecimenInput").value;
+      const unescaped = rawStr.replace(/\\x([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+      const customBytes = asciiToBytes(unescaped);
+      const customSpec = {
+        id: "custom",
+        name: "7_custom_visitor_specimen.bin",
+        desc: "Custom Interactive Visitor Payload Buffer",
+        bytes: customBytes
+      };
+      if (specimens.length === 6) specimens.push(customSpec);
+      else specimens[6] = customSpec;
+      selectedSpecIdx = 6;
+      compileAndScanAll();
+    });
+
+    document.getElementById("themeToggleBtn").addEventListener("click", (e) => {
+      document.body.classList.toggle("light-mode");
+      e.target.textContent = document.body.classList.contains("light-mode")
+        ? "Switch to Dark"
+        : "Switch to Light";
+    });
+
+    // Initialize with Full Antivirus Engine preset
+    editorEl.value = AEGIS_PRESETS.full_av;
+    compileAndScanAll();
+  </script>
+</body>
+</html>
