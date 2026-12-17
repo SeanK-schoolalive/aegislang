@@ -43,4 +43,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: aegislang-${{ matrix.target }}
-          path: aegislang/build/${{matrix.target}}/app/AegisLang.app
+          path: build/aegislang/${{matrix.target}}/app/AegisLang.app
