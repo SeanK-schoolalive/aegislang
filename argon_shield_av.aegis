@@ -1,0 +1,89 @@
+// AegisLang v1.0 — Full Multi-Stage Heuristic & Behavioral Antivirus Engine
+// Author: Gemini 4 Argon (for @CertainWildcat)
+
+engine ArgonShieldAV (version: "1.0.4", threshold: 50) {
+
+    // Helper function written in AegisLang: compute combined entropy + chi-square density score
+    fn calc_packing_pressure(buf: ByteStream) -> Int {
+        let ent = entropy(buf);
+        let chi = chi_square(buf);
+        if ent > 7.20 && chi < 340.0 {
+            return 45;
+        } elif ent > 6.60 {
+            return 25;
+        }
+        return 0;
+    }
+
+    // Stage 1: Procedural Unpacker — recovers single-byte XOR keys & peels Base64 stagers
+    unpacker LayerPeeler(stream: ByteStream) {
+        let xor_key = probe_xor_key(stream);
+        if xor_key > 0 {
+            let unpacked = xor_decode(stream, xor_key, 0);
+            emit_layer("unpacked_xor_payload", unpacked);
+            flag("UNPACK_XOR_STUB", 35, "Recovered hidden XOR-obfuscated payload layer in memory");
+        }
+
+        let b64_layer = peel_base64(stream);
+        if b64_layer.len > 12 {
+            emit_layer("unpacked_b64_stager", b64_layer);
+            flag("UNPACK_B64_STAGER", 30, "Decoded embedded Base64 dropper stage");
+        }
+    }
+
+    // Stage 2: Virtual CPU & Syscall Sandbox Emulation
+    sandbox BehavioralEmulator(vm: CpuSandbox, max_ticks: 256) {
+        if vm.w_xor_x_pages > 0 {
+            flag("SANDBOX_W_XOR_X", 40, "Virtual CPU trapped self-modifying Write-XOR-Execute memory page");
+        }
+        if has_syscall("SYS_PROC_INJECT") && has_syscall("SYS_REMOTE_THREAD") {
+            flag("SANDBOX_REMOTE_INJECT", 55, "Trapped process hollowing chain (WriteProcessMemory -> CreateRemoteThread)");
+        }
+        if has_syscall("SYS_SHADOW_WIPE") {
+            flag("SANDBOX_RANSOM_SHADOW_WIPE", 70, "Trapped volume shadow copy deletion command in sandbox");
+        }
+        if vm.beacon_count > 0 {
+            flag("SANDBOX_C2_BEACON", 30, "Sandbox trapped outbound C2 URL beacon in unpacked payload");
+        }
+    }
+
+    // Stage 3: Binary Dissection, Hex-Wildcard & Information-Theory Heuristics
+    analyzer StaticAndHeuristicCore(stream: ByteStream, vm: CpuSandbox) {
+        let pack_score = calc_packing_pressure(stream);
+        if pack_score >= 45 {
+            flag("HEUR_CRYPTO_ENTROPY", 35, "High Shannon entropy (>7.20 b/B) with uniform byte distribution");
+        }
+
+        let sled_len = longest_nop_sled(stream);
+        if sled_len >= 12 {
+            flag("HEUR_NOP_SLED", 35, "Detected x86 NOP sled (0x90 run >= 12 bytes) preceding shellcode");
+        }
+
+        let xor_stub_off = scan_pattern(stream, hex[80 34 ?? ?? 40 3D]);
+        if xor_stub_off >= 0 {
+            flag("SIG_POLY_XOR_DECRYPTOR", 45, "Matched polymorphic rolling-XOR decryptor loop opcode signature");
+        }
+
+        let overlay_off = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        if overlay_off > 0 {
+            flag("SIG_PARASITIC_OVERLAY", 60, "Detected appended parasitic payload after clean carrier EOF");
+        }
+    }
+
+    // Stage 4: Active Disinfection & Quarantine Pipeline
+    remediate SurgicalDisinfector(stream: ByteStream, verdict: Verdict) {
+        let overlay_off = find_ascii(stream, "PARASITIC_OVERLAY_MARKER");
+        let sled_off = scan_pattern(stream, hex[90 90 90 90 90 90 90 90]);
+
+        if overlay_off > 0 {
+            truncate_overlay(overlay_off);
+        } elif verdict == "MALICIOUS" {
+            if sled_off >= 0 && vm.canary_writes == 0 {
+                disinfect_patch(sled_off, 16, 0xC3);
+            }
+            quarantine("Locked malicious specimen in cryptographic vault");
+        } else {
+            allow_clean("Specimen passed static, entropy, and 256-tick sandbox checks");
+        }
+    }
+}
