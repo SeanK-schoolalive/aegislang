@@ -42,5 +42,5 @@ jobs:
         run: python -m briefcase build ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
-          name: aegislang-${{ matrix.target }}
-          path: ${{matrix.target}}/app/src/Aegislang.exe
+          name: AegisLang.exe
+          path: build\aegislang\windows\app\src\AegisLang.exe
