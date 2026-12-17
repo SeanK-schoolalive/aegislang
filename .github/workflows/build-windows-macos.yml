@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "aegislang/aegislang/**"
+      - "aegislang/**"
       - ".github/workflows/build-windows-macos.yml"
   pull_request:
     paths:
-      - "aegislang/aegislang/**"
+      - "aegislang/**"
       - ".github/workflows/build-windows-macos.yml"
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: aegislang/aegislang
+        working-directory: aegislang
 
     steps:
       - uses: actions/checkout@v4
